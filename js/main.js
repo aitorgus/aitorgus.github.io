@@ -37,7 +37,6 @@
       setMenuOpen(!isCurrentlyOpen);
     });
 
-    // Cerrar al hacer clic en cualquier enlace de navegación
     var navLinks = primaryNav.querySelectorAll('.nav-link');
     navLinks.forEach(function (link) {
       link.addEventListener('click', function () {
@@ -45,7 +44,6 @@
       });
     });
 
-    // Cerrar con la tecla Escape y devolver el foco al botón
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape' && navToggle.getAttribute('aria-expanded') === 'true') {
         setMenuOpen(false);
@@ -53,7 +51,6 @@
       }
     });
 
-    // Cerrar al hacer clic fuera de la cabecera
     document.addEventListener('click', function (event) {
       if (
         headerEl &&
@@ -64,7 +61,6 @@
       }
     });
 
-    // Resetear estado al pasar a vista escritorio
     if (window.matchMedia) {
       var desktopQuery = window.matchMedia(DESKTOP_BREAKPOINT);
       var handleViewportChange = function (event) {
@@ -101,7 +97,7 @@
     try {
       window.localStorage.setItem(STORAGE_KEY, theme);
     } catch (_error) {
-      // Almacenamiento no disponible; el cambio sigue funcionando en esta sesión
+      // Almacenamiento no disponible; el cambio sigue funcionando en la sesión actual
     }
   }
 
@@ -153,4 +149,94 @@
       darkQuery.addListener(handleSystemThemeChange);
     }
   }
+
+  /* ------------------------------------------------------------------------
+     4. Botón "Copiar" en bloques de código de artículos (.post-content pre)
+     ------------------------------------------------------------------------ */
+  function extractLanguage(codeEl) {
+    var className = codeEl.className || '';
+    var match = className.match(/language-([a-z0-9_+-]+)/i);
+    return match ? match[1] : 'texto';
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      try {
+        var textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        var copied = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        if (copied) {
+          resolve();
+        } else {
+          reject(new Error('copy failed'));
+        }
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  var codeBlocks = document.querySelectorAll('.post-content pre > code');
+  codeBlocks.forEach(function (codeEl) {
+    var preEl = codeEl.parentElement;
+    if (!preEl || (preEl.parentElement && preEl.parentElement.classList.contains('code-block'))) {
+      return;
+    }
+
+    var wrapper = document.createElement('div');
+    wrapper.className = 'code-block';
+
+    var bar = document.createElement('div');
+    bar.className = 'code-block-bar';
+
+    var langLabel = document.createElement('span');
+    langLabel.className = 'code-block-lang';
+    langLabel.textContent = extractLanguage(codeEl);
+
+    var copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'copy-code-btn';
+    copyBtn.textContent = 'Copiar';
+    copyBtn.setAttribute('aria-label', 'Copiar código al portapapeles');
+
+    var resetTimer = null;
+    copyBtn.addEventListener('click', function () {
+      var text = codeEl.textContent || '';
+      copyText(text)
+        .then(function () {
+          copyBtn.textContent = 'Copiado';
+          if (resetTimer) {
+            window.clearTimeout(resetTimer);
+          }
+          resetTimer = window.setTimeout(function () {
+            copyBtn.textContent = 'Copiar';
+          }, 1800);
+        })
+        .catch(function () {
+          copyBtn.textContent = 'No disponible';
+          if (resetTimer) {
+            window.clearTimeout(resetTimer);
+          }
+          resetTimer = window.setTimeout(function () {
+            copyBtn.textContent = 'Copiar';
+          }, 1800);
+        });
+    });
+
+    bar.appendChild(langLabel);
+    bar.appendChild(copyBtn);
+
+    preEl.parentNode.insertBefore(wrapper, preEl);
+    wrapper.appendChild(bar);
+    wrapper.appendChild(preEl);
+  });
 })();

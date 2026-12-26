@@ -1,0 +1,13 @@
+# Documentación y notas locales
+local-docs/
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Configuración de editor y temporales
+.vscode/
+*.swp
+*.swo
+*.tmp
